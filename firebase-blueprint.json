@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "CitySave": {
+      "title": "CitySave",
+      "description": "Cloud-synced save state for a player's 2.5D isometric city in Prairie to Metropolis.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "cityName": {
+          "type": "string",
+          "description": "Player-chosen city name (1 to 40 characters)."
+        },
+        "mapSeed": {
+          "type": "integer",
+          "description": "Deterministic terrain seed generating rivers, forests, and boulders."
+        },
+        "gridSize": {
+          "type": "integer",
+          "description": "Square map dimension (16 for 16x16 grid)."
+        },
+        "eraIndex": {
+          "type": "integer",
+          "description": "Unlocked era index from 0 (Grassland Camp) to 4 (Future Metropolis)."
+        },
+        "treasury": {
+          "type": "integer",
+          "description": "Current city treasury balance in coins."
+        },
+        "population": {
+          "type": "integer",
+          "description": "Current total citizen population."
+        },
+        "happiness": {
+          "type": "integer",
+          "description": "Overall city happiness score from 0 to 100."
+        },
+        "taxRate": {
+          "type": "integer",
+          "description": "City tax percentage from 5 to 20."
+        },
+        "gameDay": {
+          "type": "integer",
+          "description": "Elapsed simulation days since city founding."
+        },
+        "builtTiles": {
+          "type": "array",
+          "description": "Bounded list (max 256) of native maps describing placed buildings with x, y, type, and level."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last cloud sync timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "cityName",
+        "mapSeed",
+        "gridSize",
+        "eraIndex",
+        "treasury",
+        "population",
+        "happiness",
+        "taxRate",
+        "gameDay",
+        "builtTiles",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/cities/{cityId}": {
+      "schema": {
+        "$ref": "#/entities/CitySave"
+      },
+      "description": "User-isolated city save slots supporting multi-city cloud synchronization."
+    }
+  }
+}

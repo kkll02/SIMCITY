@@ -1,0 +1,118 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprint for CitySave entity
+    function isValidCitySave(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.cityName is string &&
+             data.cityName.size() >= 1 &&
+             data.cityName.size() <= 40 &&
+             data.mapSeed is int &&
+             data.mapSeed >= 0 &&
+             data.mapSeed <= 2147483647 &&
+             data.gridSize is int &&
+             data.gridSize >= 8 &&
+             data.gridSize <= 24 &&
+             data.eraIndex is int &&
+             data.eraIndex >= 0 &&
+             data.eraIndex <= 4 &&
+             data.treasury is int &&
+             data.treasury >= -100000 &&
+             data.treasury <= 1000000000 &&
+             data.population is int &&
+             data.population >= 0 &&
+             data.population <= 10000000 &&
+             data.happiness is int &&
+             data.happiness >= 0 &&
+             data.happiness <= 100 &&
+             data.taxRate is int &&
+             data.taxRate >= 5 &&
+             data.taxRate <= 20 &&
+             data.gameDay is int &&
+             data.gameDay >= 1 &&
+             data.gameDay <= 10000000 &&
+             data.builtTiles is list &&
+             data.builtTiles.size() <= 256 &&
+             (data.builtTiles.size() == 0 || data.builtTiles[0] is map) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // User-scoped city save slots
+    match /users/{userId}/cities/{cityId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(cityId);
+
+      // List enforces ownership via path wildcard without evaluating existing() on empty subcollections
+      allow list: if isOwner(userId) && isValidId(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(cityId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'cityName', 'mapSeed', 'gridSize',
+                         'eraIndex', 'treasury', 'population', 'happiness',
+                         'taxRate', 'gameDay', 'builtTiles', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'cityName', 'mapSeed', 'gridSize',
+                         'eraIndex', 'treasury', 'population', 'happiness',
+                         'taxRate', 'gameDay', 'builtTiles', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCitySave(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(cityId) &&
+                       isValidCitySave(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().mapSeed == existing().mapSeed &&
+                       incoming().gridSize == existing().gridSize &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Sync full mutable city simulation snapshot
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'cityName', 'eraIndex', 'treasury', 'population',
+                           'happiness', 'taxRate', 'gameDay', 'builtTiles', 'updatedAt'
+                         ]) ||
+                         // Action 2: Rename city slot only
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'cityName', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(cityId);
+    }
+  }
+}

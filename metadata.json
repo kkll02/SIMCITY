@@ -1,0 +1,6 @@
+{
+  "name": "原野之城",
+  "description": "2.5D 等距视角城市模拟经营手游，从原始草原跨越五大时代建造成现代大都会，支持 Google 账号云端存档同步。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
